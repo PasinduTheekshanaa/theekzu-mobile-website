@@ -19,10 +19,8 @@ import {
   Search,
   Check,
   AlertCircle,
-  ArrowLeft,
   X,
   ExternalLink,
-  LogOut,
   UploadCloud,
   Trash2,
   Plus,
@@ -31,11 +29,7 @@ import {
   ChevronUp,
   Image as ImageIcon,
   CheckCircle2,
-  Database,
   RefreshCw,
-  UserCheck,
-  MessageSquare,
-  ArrowRight
 } from "lucide-react";
 
 export default function AdminProductsPage() {
@@ -324,11 +318,11 @@ export default function AdminProductsPage() {
   };
 
   const handleSelectAll = () => {
-    if (selectedProductIds.length === filteredProducts.length) {
-      setSelectedProductIds([]);
-    } else {
-      setSelectedProductIds(filteredProducts.map((p) => p.id));
-    }
+    const visibleIds = filteredProducts.map((product) => product.id);
+    const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedProductIds.includes(id));
+    setSelectedProductIds((previous) => allVisibleSelected
+      ? previous.filter((id) => !visibleIds.includes(id))
+      : Array.from(new Set([...previous, ...visibleIds])));
   };
 
   // 1-Click Product Stock Toggle (In Stock <-> Out of Stock)
@@ -1035,193 +1029,57 @@ export default function AdminProductsPage() {
         </div>
       )}
 
-      {/* Supabase Live Status Notice Banner */}
-      <div className={`px-4 py-2 text-center text-xs font-semibold shadow-md flex items-center justify-center gap-2 ${
-        isLiveDatabase
-          ? "bg-canvas    text-ink"
-          : "bg-canvas    text-ink"
-      }`}>
-        <Database className="w-4 h-4 flex-shrink-0" />
-        <span>
-          <strong>Database Status:</strong> {isLiveDatabase ? `Supabase Live — ${products.length} Products` : "Catalog ready. Click 'Sync 29 iPhones & Price List to Supabase' to insert into your database."}
-        </span>
-      </div>
-
-      {/* Sync Prompt Banner when missing models are detected */}
-      {isLiveDatabase && products.length < 29 && (
-        <div className="bg-canvas border-b border-neutral-500/30 px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-3 text-ink dark:text-ink">
-          <div className="flex items-center gap-2">
-            <span>
-              <strong>Price List & Catalog Update Ready:</strong> Database currently has {products.length} products. 8 new iPhone models (SE 2nd Gen, X, XS, XS Max, 12 Mini, 13 Mini, 14 Plus, 15 Plus) and revised prices are ready to sync into Supabase.
-            </span>
+      <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur-xl sm:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-lg font-black tracking-tight sm:text-xl">Theekzu Admin</h1>
+            <p className="text-xs text-neutral-500">{adminEmail || "Store management"} · {isLiveDatabase ? "Changes save automatically" : "Local catalog"}</p>
           </div>
-          <button data-ui="primary"
-            onClick={handleMigrateAll}
-            disabled={isMigrating}
-            className="px-3 py-1.5 rounded-lg bg-canvas hover:bg-canvas text-ink font-bold text-xs shadow-sm flex items-center gap-1.5 active:scale-95 transition-all disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3 h-3 ${isMigrating ? "animate-spin" : ""}`} />
-            <span>{isMigrating ? "Applying..." : "Apply Database Update Now"}</span>
-          </button>
-        </div>
-      )}
-
-      {/* Top Header Navigation */}
-      <header className="sticky top-0 z-30 bg-canvas dark:bg-canvas backdrop-blur-xl border-b border-neutral-200 dark:border-white/10 px-4 sm:px-8 py-4">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="p-2 rounded-xl bg-canvas dark:bg-canvas text-ink dark:text-ink hover:text-ink dark:hover:text-ink transition-colors"
-              title="Return to Public Website"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-lg sm:text-xl font-black tracking-tight">
-                  Theekzu Mobile Admin Dashboard
-                </h1>
-                <span className="px-2 py-0.5 rounded-full bg-canvas text-ink dark:text-ink border border-neutral-500/20 text-[10px] font-bold uppercase flex items-center gap-1">
-                  <Database className="w-3 h-3" />
-                  <span>Supabase Live</span>
-                </span>
-                {adminEmail && (
-                  <span className="text-xs text-ink dark:text-ink hidden sm:inline flex items-center gap-1">
-                    <UserCheck className="w-3 h-3 text-ink" />
-                    <span>{adminEmail}</span>
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-ink dark:text-ink">
-                Manage iPhones, accessories, variants, prices, images, and customer feedback. All edits save directly to Supabase.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-            <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-canvas text-ink dark:text-ink border border-neutral-500/20 text-xs font-semibold">
-              <span className="w-2 h-2 rounded-full bg-canvas animate-pulse" />
-              <span>Live Database • Edits save directly</span>
-            </div>
-
-            {products.length < 29 && (
-              <button data-ui="primary"
-                onClick={handleMigrateAll}
-                disabled={isMigrating}
-                className="px-3.5 py-2 rounded-xl bg-canvas hover:bg-canvas text-ink text-xs font-bold flex items-center gap-1.5 shadow-md shadow-neutral-600/20 active:scale-95 transition-all disabled:opacity-50"
-                title="Only use if initial products are missing from Supabase"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isMigrating ? "animate-spin" : ""}`} />
-                <span>{isMigrating ? "Seeding Catalog..." : "Seed Baseline Catalog"}</span>
-              </button>
-            )}
-
-            <Link
-              href="/admin/reviews"
-              className="px-3.5 py-2 rounded-xl bg-canvas hover:bg-canvas dark:bg-canvas dark:hover:bg-canvas text-ink dark:text-ink text-xs font-bold flex items-center gap-1.5 transition-colors border border-neutral-200 dark:border-white/10"
-              title="Moderate customer reviews and feedback"
-            >
-              <MessageSquare className="w-4 h-4 text-ink" />
-              <span>Reviews &amp; Feedback</span>
-            </Link>
-
-            <div className="flex items-center rounded-xl border border-neutral-200 dark:border-white/10 bg-canvas dark:bg-canvas p-1 text-xs font-bold">
-              <button
-                onClick={() => setSelectedCatalog("iphones")}
-                className={`rounded-lg px-3 py-1.5 transition-colors ${selectedCatalog === "iphones" ? "bg-canvas text-ink shadow-sm dark:bg-canvas dark:text-ink" : "text-ink dark:text-ink"}`}
-              >
-                iPhones
-              </button>
-              <button
-                onClick={() => setSelectedCatalog("accessories")}
-                className={`rounded-lg px-3 py-1.5 transition-colors ${selectedCatalog === "accessories" ? "bg-canvas text-ink shadow-sm dark:bg-canvas dark:text-ink" : "text-ink dark:text-ink"}`}
-              >
-                Accessories
-              </button>
-            </div>
-
-            {selectedCatalog === "accessories" && (
-              <button
-                onClick={handleAddAccessorySamples}
-                className="px-3.5 py-2 rounded-xl bg-canvas hover:bg-canvas text-ink text-xs font-bold flex items-center gap-1.5 shadow-md shadow-neutral-500/20 active:scale-95 transition-all"
-                title="Add two editable sample products: a charger and a protective case"
-              >
-                <span>Add Sample Data</span>
-              </button>
-            )}
-
-            <button data-ui="primary"
-              onClick={openAddProduct}
-              className="px-4 py-2 rounded-xl bg-canvas     text-ink text-xs font-bold flex items-center gap-1.5 shadow-md shadow-neutral-500/20 active:scale-95 transition-all"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Product</span>
-            </button>
-
-            <button
-              onClick={handleLogout}
-              className="p-2 rounded-xl bg-canvas dark:bg-canvas text-ink dark:text-ink hover:text-ink dark:hover:text-ink border border-neutral-200 dark:border-white/10 transition-colors"
-              title="Sign Out from Admin"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
+          <nav aria-label="Admin sections" className="flex flex-wrap items-center gap-2">
+            <span aria-current="page" className="rounded-lg bg-black px-3 py-2 text-xs font-bold text-white">Products</span>
+            <Link href="/admin/reviews" className="rounded-lg px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100">Reviews</Link>
+            <Link href="/admin/viewer" className="rounded-lg px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100">Device photos</Link>
+            <Link href="/" target="_blank" className="rounded-lg px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100">Open store</Link>
+            <button onClick={handleLogout} className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100">Sign out</button>
+          </nav>
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-8 py-8 space-y-6">
-        
-        {/* Stock & Catalog Summary Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 rounded-2xl bg-canvas dark:bg-canvas border border-neutral-200 dark:border-neutral-500/20 shadow-xs flex items-center justify-between">
-            <div>
-              <p className="text-xs text-ink dark:text-ink font-semibold">Total Catalog</p>
-              <h3 className="text-2xl font-black text-ink dark:text-ink mt-0.5">{products.length} Products</h3>
-              <p className="text-[10px] text-ink dark:text-ink">{stockMetrics.totalVariants} total variants</p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-canvas text-ink dark:text-ink flex items-center justify-center">
-              <Layers className="w-5 h-5" />
-            </div>
+      <div className="border-b border-neutral-200 bg-white px-4 py-4 sm:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-1 rounded-xl bg-neutral-100 p-1">
+            {(["iphones", "accessories"] as const).map((catalog) => (
+              <button key={catalog} onClick={() => setSelectedCatalog(catalog)} aria-pressed={selectedCatalog === catalog}
+                className={`rounded-lg px-3 py-2 text-xs font-bold transition-colors ${selectedCatalog === catalog ? "bg-white text-black shadow-sm" : "text-neutral-600 hover:text-black"}`}>
+                {catalog === "iphones" ? "iPhones" : "Accessories"}
+              </button>
+            ))}
           </div>
-
-          <div className="p-4 rounded-2xl bg-canvas dark:bg-canvas border border-neutral-500/30 dark:border-neutral-500/20 shadow-xs flex items-center justify-between">
-            <div>
-              <p className="text-xs text-ink dark:text-ink font-bold">In Stock</p>
-              <h3 className="text-2xl font-black text-ink dark:text-ink mt-0.5">{stockMetrics.inStock} Products</h3>
-              <p className="text-[10px] text-ink dark:text-ink">Available for customer orders</p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-canvas text-ink dark:text-ink flex items-center justify-center">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-canvas dark:bg-canvas border border-neutral-500/30 dark:border-neutral-500/20 shadow-xs flex items-center justify-between">
-            <div>
-              <p className="text-xs text-ink dark:text-ink font-bold">Out of Stock</p>
-              <h3 className="text-2xl font-black text-ink dark:text-ink mt-0.5">{stockMetrics.outOfStock} Products</h3>
-              <p className="text-[10px] text-ink dark:text-ink">Orders disabled on storefront</p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-canvas text-ink dark:text-ink flex items-center justify-center">
-              <AlertCircle className="w-5 h-5" />
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-canvas dark:bg-canvas border border-neutral-500/30 dark:border-neutral-500/20 shadow-xs flex items-center justify-between">
-            <div>
-              <p className="text-xs text-ink dark:text-ink font-bold">Customer Feedback</p>
-              <Link href="/admin/reviews" className="text-sm font-bold text-ink dark:text-ink hover:underline flex items-center gap-1 mt-1">
-                <span>Manage Reviews</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-              <p className="text-[10px] text-ink dark:text-ink">Moderate customer submissions</p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-canvas text-ink flex items-center justify-center">
-              <MessageSquare className="w-5 h-5" />
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedCatalog === "accessories" && <button onClick={handleAddAccessorySamples} className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50">Add sample accessories</button>}
+            <button data-ui="primary" onClick={openAddProduct} className="flex items-center gap-2 rounded-lg bg-black px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-neutral-800">
+              <Plus className="h-4 w-4" aria-hidden="true" /> Add {selectedCatalog === "iphones" ? "iPhone" : "accessory"}
+            </button>
+            <details className="relative">
+              <summary className="cursor-pointer list-none rounded-lg border border-neutral-200 px-3 py-2.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50">Database tools</summary>
+              <div className="absolute right-0 z-40 mt-2 w-72 space-y-3 rounded-xl border border-neutral-200 bg-white p-4 text-xs shadow-xl">
+                <p className="font-semibold">{isLiveDatabase ? `Connected · ${products.length} products` : "Catalog is not connected to Supabase"}</p>
+                {products.length < 29 && <button onClick={handleMigrateAll} disabled={isMigrating} className="w-full rounded-lg bg-black px-3 py-2 text-left font-bold text-white disabled:opacity-50">{isMigrating ? "Syncing…" : "Sync catalog and price updates"}</button>}
+                <p className="leading-relaxed text-neutral-500">Use sync only when setting up or restoring the catalog. Regular product edits save automatically.</p>
+              </div>
+            </details>
           </div>
         </div>
+      </div>
+
+      {/* Main Content Area */}
+      <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-8">
+        
+        <section aria-label="Catalog summary" className="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm">
+          <p><strong>{products.length}</strong> products <span className="text-neutral-500">· {stockMetrics.totalVariants} variants</span></p>
+          <p><strong>{stockMetrics.inStock}</strong> in stock</p>
+          <p><strong>{stockMetrics.outOfStock}</strong> out of stock</p>
+        </section>
 
         {/* Floating Bulk Actions Bar when products are selected */}
         {selectedProductIds.length > 0 && (
@@ -1263,15 +1121,15 @@ export default function AdminProductsPage() {
         )}
         
         {/* Filters & Search Bar */}
-        <div className="glass-card p-5 rounded-3xl border border-neutral-200 dark:border-neutral-500/20 space-y-4 shadow-sm">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
             
             {/* Search Input */}
             <div className="lg:col-span-2 flex items-center gap-2 bg-canvas dark:bg-canvas border border-neutral-200 dark:border-white/10 rounded-xl px-3.5 py-2">
               <Search className="w-4 h-4 text-ink dark:text-ink flex-shrink-0" />
               <input
                 type="text"
-                placeholder="Search model, series, color or SKU (e.g. 17 Pro, Natural, TM-IP16)..."
+                placeholder="Search products by model or SKU…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="bg-transparent border-none text-xs sm:text-sm text-ink dark:text-ink focus:outline-none w-full"
@@ -1283,6 +1141,9 @@ export default function AdminProductsPage() {
               )}
             </div>
 
+            <details className="relative">
+              <summary className="flex h-full cursor-pointer list-none items-center justify-center rounded-xl border border-neutral-200 px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50">More filters</summary>
+              <div className="absolute right-0 z-30 mt-2 grid w-[min(90vw,680px)] grid-cols-1 gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-xl sm:grid-cols-3">
             {/* Series Filter */}
             <div>
               <select
@@ -1331,21 +1192,24 @@ export default function AdminProductsPage() {
               </select>
             </div>
 
+              </div>
+            </details>
           </div>
 
           <div className="flex items-center justify-between pt-2 border-t border-neutral-200 dark:border-white/5 text-xs text-ink dark:text-ink">
             <span>
               Showing {filteredProducts.length} {selectedCatalog === "iphones" ? "iPhones" : "accessories"}
             </span>
-            <label className="flex items-center gap-2 cursor-pointer font-medium">
-              <input
-                type="checkbox"
-                checked={onlyFeatured}
-                onChange={(e) => setOnlyFeatured(e.target.checked)}
-                className="rounded accent-neutral-600"
-              />
-              <span>Featured Only</span>
-            </label>
+            <div className="flex items-center gap-4">
+              <label className="flex cursor-pointer items-center gap-2 font-medium">
+                <input type="checkbox" checked={filteredProducts.length > 0 && filteredProducts.every(product => selectedProductIds.includes(product.id))} onChange={handleSelectAll} className="rounded accent-neutral-600" />
+                <span>Select all</span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 font-medium">
+                <input type="checkbox" checked={onlyFeatured} onChange={(e) => setOnlyFeatured(e.target.checked)} className="rounded accent-neutral-600" />
+                <span>Featured</span>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -1462,7 +1326,7 @@ export default function AdminProductsPage() {
                       ) : (
                         <AlertCircle className="w-3.5 h-3.5 text-ink dark:text-ink" />
                       )}
-                      <span>{product.stock === "In Stock" ? "In Stock" : "Out of Stock"}</span>
+                      <span>{product.stock === "In Stock" ? "Set out of stock" : "Mark in stock"}</span>
                     </button>
 
                     <button
@@ -1474,16 +1338,23 @@ export default function AdminProductsPage() {
                       }`}
                     >
                       <Layers className="w-3.5 h-3.5" />
-                      <span>{isExpanded ? "Hide Variants" : `Manage Variants (${variants.length})`}</span>
+                      <span>{isExpanded ? "Hide prices & options" : "Prices & options"}</span>
                       {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                     </button>
 
+                    <button onClick={() => handleOpenEdit(product)} className="flex items-center gap-1.5 rounded-xl bg-black px-3 py-2 text-xs font-bold text-white hover:bg-neutral-800" title="Edit product details">
+                      <Edit className="h-3.5 w-3.5" /> Edit
+                    </button>
+
+                    <details className="relative">
+                      <summary className="cursor-pointer list-none rounded-xl border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50">More</summary>
+                      <div className="absolute right-0 z-20 mt-2 flex min-w-48 flex-col gap-1 rounded-xl border border-neutral-200 bg-white p-2 shadow-xl">
                     <button
                       onClick={() => setImageModalProduct(product)}
-                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-canvas text-ink dark:text-ink border border-neutral-500/20 hover:bg-canvas flex items-center gap-1.5"
-                      title="Upload and assign images via Supabase Storage"
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-neutral-700 hover:bg-neutral-100"
+                      title="Upload and assign product images"
                     >
-                      <ImageIcon className="w-3.5 h-3.5" />
+                      <ImageIcon className="h-3.5 w-3.5" />
                       <span>Images ({imagesList.length || product.images?.length || 0})</span>
                     </button>
 
@@ -1495,27 +1366,19 @@ export default function AdminProductsPage() {
                         setGenColorsText(product.colors?.map((c) => c.name).join(", ") || "");
                         setGenBasePrice(lowestPrice.toString());
                       }}
-                      className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-canvas dark:bg-canvas text-ink dark:text-ink border border-neutral-200 dark:border-white/10 hover:text-ink"
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-neutral-700 hover:bg-neutral-100"
                       title="Generate storage x color combinations"
                     >
-                      <span className="hidden sm:inline">Generator</span>
-                    </button>
-
-                    <button
-                      onClick={() => handleOpenEdit(product)}
-                      className="p-2 rounded-xl bg-canvas dark:bg-canvas text-ink dark:text-ink border border-neutral-200 dark:border-white/10 hover:text-ink"
-                      title="Edit Product Info"
-                    >
-                      <Edit className="w-3.5 h-3.5" />
+                      <span>Generate variants</span>
                     </button>
 
                     <Link
                       href={`/product/${product.slug}`}
                       target="_blank"
-                      className="p-2 rounded-xl bg-canvas dark:bg-canvas text-ink dark:text-ink border border-neutral-200 dark:border-white/10 hover:text-ink"
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-neutral-700 hover:bg-neutral-100"
                       title="View live product page"
                     >
-                      <ExternalLink className="w-3.5 h-3.5" />
+                      <ExternalLink className="h-3.5 w-3.5" /> View product page
                     </Link>
 
                     <button
@@ -1525,11 +1388,13 @@ export default function AdminProductsPage() {
                           showToast("Product deleted from Supabase", "info");
                         }
                       }}
-                      className="p-2 rounded-xl bg-canvas text-ink border border-neutral-500/20 hover:bg-canvas"
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-red-700 hover:bg-red-50"
                       title="Delete product"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" /> Delete product
                     </button>
+                      </div>
+                    </details>
                   </div>
 
                 </div>
