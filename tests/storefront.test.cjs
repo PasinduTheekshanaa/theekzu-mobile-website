@@ -89,6 +89,34 @@ test('create and edit persist both enabled conditions', async () => {
  assert.deepEqual(calls.find(c => c.table === 'products' && c.method === 'update').args[0].available_conditions, ['Brand New', 'Used']);
 });
 
+test('unchanged product and variant edits do not write or trigger notification work', async () => {
+ const productId = '8b4cbe14-0f64-4b50-9274-b542d86c118d';
+ const unchangedProductRow = {
+  ...row,
+  id: productId,
+  series: '16',
+  condition: 'Brand New',
+  available_conditions: ['Brand New'],
+  description: '',
+  featured: false,
+ };
+ const product = service.mapSupabaseToProduct(unchangedProductRow, variants);
+ calls = [];
+ replies = { products: { data: unchangedProductRow, error: null } };
+ assert.equal((await service.updateProductInSupabase(product)).success, true);
+ assert.equal(calls.some(c => c.table === 'products' && c.method === 'update'), false);
+
+ const variantId = '2a7b8f20-36a2-4a57-9f10-42bc0a2ef019';
+ calls = [];
+ replies = {
+  products: { data: unchangedProductRow, error: null },
+  product_variants: { data: { id: variantId, product_id: productId, price: 100, old_price: null, stock: 3, storage: '128GB', color: 'Black' }, error: null },
+ };
+ const result = await service.updateVariantInSupabase(productId, { id: variantId, price: 100, stock: 3, storage: '128GB', color: 'Black' });
+ assert.equal(result.success, true);
+ assert.equal(calls.some(c => c.table === 'product_variants' && c.method === 'update'), false);
+});
+
 test('disabled conditions cannot remain orderable in the cart', () => {
  const product = service.mapSupabaseToProduct({ ...row, condition: 'Brand New', available_conditions: ['Brand New'] }, variants);
  const item = { productId: row.id, variantId: 'variant-1', condition: 'Used', quantity: 1, price: 100 };
