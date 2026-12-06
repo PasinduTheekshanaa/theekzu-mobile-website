@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
 
   revalidateTag("theekzu-public-catalog");
   for (const path of new Set(urls.map((url) => new URL(url).pathname))) revalidatePath(path);
-  if (process.env.NODE_ENV !== "production" || process.env.VERCEL_ENV !== "production" || process.env.INDEXNOW_ENABLED !== "true") {
+  if (process.env.NODE_ENV !== "production" || process.env.VERCEL_ENV !== "production" || process.env.INDEXNOW_ENABLED !== "true" || process.env.INDEXNOW_APPROVED !== "true") {
     return NextResponse.json({ submitted: false, reason: "disabled" }, { status: 200 });
   }
   const result = await submitIndexNow(urls.map((url) => new URL(url).pathname));

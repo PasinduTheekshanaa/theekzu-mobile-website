@@ -23,7 +23,7 @@ export async function submitIndexNow(
   options: { env?: NodeJS.ProcessEnv; fetcher?: typeof fetch; sleep?: (ms: number) => Promise<void> } = {},
 ): Promise<IndexNowResult> {
   const env = options.env ?? process.env;
-  if (env.NODE_ENV !== "production" || env.VERCEL_ENV !== "production" || env.INDEXNOW_ENABLED !== "true") {
+  if (env.NODE_ENV !== "production" || env.VERCEL_ENV !== "production" || env.INDEXNOW_ENABLED !== "true" || env.INDEXNOW_APPROVED !== "true") {
     return { submitted: false, reason: "disabled" };
   }
   const key = getIndexNowKey(env);

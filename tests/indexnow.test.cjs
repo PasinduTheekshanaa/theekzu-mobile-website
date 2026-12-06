@@ -14,7 +14,7 @@ for (const ext of ['.ts', '.tsx']) require.extensions[ext] = (mod, file) => mod.
 
 const { canonicalIndexNowUrls, getIndexNowKey, submitIndexNow, INDEXNOW_ENDPOINT } = require('../lib/indexNow.ts');
 const KEY = '8699d481eca8d8a2641406e015c170a5';
-const env = { NODE_ENV: 'production', VERCEL_ENV: 'production', INDEXNOW_ENABLED: 'true', INDEXNOW_KEY: KEY };
+const env = { NODE_ENV: 'production', VERCEL_ENV: 'production', INDEXNOW_ENABLED: 'true', INDEXNOW_APPROVED: 'true', INDEXNOW_KEY: KEY };
 
 test('verification key is valid and the public key file matches it', () => {
   assert.equal(getIndexNowKey(env), KEY);
@@ -29,7 +29,7 @@ test('canonical URL validation rejects external, private, malformed and duplicat
 test('missing, disabled, development and preview configuration never sends requests', async () => {
   let calls = 0;
   const fetcher = async () => { calls++; return new Response(null, { status: 200 }); };
-  for (const e of [{ ...env, NODE_ENV: 'development' }, { ...env, VERCEL_ENV: 'preview' }, { ...env, INDEXNOW_ENABLED: 'false' }, { ...env, INDEXNOW_KEY: '' }]) {
+  for (const e of [{ ...env, NODE_ENV: 'development' }, { ...env, VERCEL_ENV: 'preview' }, { ...env, INDEXNOW_ENABLED: 'false' }, { ...env, INDEXNOW_APPROVED: 'false' }, { ...env, INDEXNOW_KEY: '' }]) {
     await submitIndexNow(['/product/phone'], { env: e, fetcher });
   }
   assert.equal(calls, 0);
