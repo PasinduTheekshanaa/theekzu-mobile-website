@@ -32,6 +32,7 @@ export const metadata: Metadata = {
   },
   description:
     HOME_SEO_DESCRIPTION,
+  category: "Shopping",
   keywords: ["Theekzu", "Theekzu Mobile", "Theekzu Mobile Sri Lanka", "iPhones Sri Lanka", "Buy iPhones in Sri Lanka", "Used iPhones Sri Lanka", "iPhone accessories Sri Lanka"],
   authors: [{ name: "Theekzu Mobile", url: siteUrl("/") }],
   creator: "Theekzu Mobile",
@@ -106,6 +107,8 @@ const organizationJsonLd = {
     HOME_SEO_DESCRIPTION,
   telephone: "+94740245749",
   email: "pasindutheekshana21@gmail.com",
+  founder: { "@id": siteUrl("/#founder") },
+  areaServed: { "@type": "Country", name: "Sri Lanka" },
   openingHoursSpecification: {
     "@type": "OpeningHoursSpecification",
     dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
@@ -130,6 +133,18 @@ const webSiteJsonLd = {
 
 };
 
+const founderJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "@id": siteUrl("/#founder"),
+  name: "Pasindu Theekshana",
+  jobTitle: "Founder & Owner",
+  image: siteUrl("/team/pasindu-theekshana.webp"),
+  url: siteUrl("/about"),
+  description: "Pasindu Theekshana is the Founder and Owner of Theekzu Mobile, an online mobile business serving customers across Sri Lanka.",
+  worksFor: { "@id": siteUrl("/#organization") },
+};
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -151,6 +166,10 @@ export default async function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteJsonLd) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(founderJsonLd).replace(/</g, "\\u003c") }}
         />
         <script
           dangerouslySetInnerHTML={{

@@ -28,10 +28,8 @@ export const metadata: Metadata = {
     siteName: "Theekzu Mobile",
     images: [
       {
-        url: "/brand-logo.png",
-        width: 1024,
-        height: 1024,
-        alt: "About Theekzu Mobile Sri Lanka",
+        url: "/team/pasindu-theekshana.webp",
+        alt: "Pasindu Theekshana, Founder and Owner of Theekzu Mobile",
       },
     ],
     locale: "en_LK",
@@ -42,7 +40,7 @@ export const metadata: Metadata = {
     title: "About Theekzu Mobile | Trusted iPhone Store Sri Lanka",
     description:
       "Sri Lanka's trusted online store for genuine Apple iPhones and accessories.",
-    images: ["/brand-logo.png"],
+    images: ["/team/pasindu-theekshana.webp"],
   },
 };
 
@@ -65,6 +63,17 @@ const breadcrumbJsonLd = {
   ],
 };
 
+const aboutPageJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "AboutPage",
+  "@id": siteUrl("/about#webpage"),
+  url: siteUrl("/about"),
+  name: "About Theekzu Mobile",
+  about: [{ "@id": siteUrl("/#organization") }, { "@id": siteUrl("/#founder") }],
+  mainEntity: { "@id": siteUrl("/#organization") },
+  isPartOf: { "@id": siteUrl("/#website") },
+};
+
 
 const stats = [
   { value: "500+", target: 500, suffix: "+", label: "Happy customers", icon: Users },
@@ -84,6 +93,7 @@ export default function AboutPage() {
   return (
     <div className="desktop-page about-page container-custom pt-6 pb-8 sm:pt-8 sm:pb-10 space-y-6 sm:space-y-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(aboutPageJsonLd).replace(/</g, "\\u003c") }} />
 
       <section aria-labelledby="about-heading" className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         <div className="lg:col-span-7 min-w-0 space-y-6">
