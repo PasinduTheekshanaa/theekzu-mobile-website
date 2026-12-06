@@ -14,7 +14,7 @@ const getCachedCatalog = unstable_cache(
     return result;
   },
   ["theekzu-server-catalog-v4-parallel-reads"],
-  { revalidate: 30 }
+  { revalidate: 30, tags: ["theekzu-public-catalog"] }
 );
 
 // Share one result between layout, metadata and page in the same render.

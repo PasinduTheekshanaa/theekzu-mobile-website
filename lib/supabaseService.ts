@@ -7,6 +7,24 @@ import { readCatalogQuery } from "./catalogRead";
 import { productImageAsset, originalProductImage } from "./productImageAssets";
 import { Product, ProductVariant, ProductColor, getProductConditions, getVariantCondition, products as baseProducts, PLACEHOLDER_IMAGE } from "@/data/products";
 
+async function notifyPublicProductChange(productSlug: string | undefined, category: string = "iphones"): Promise<void> {
+  if (!productSlug || typeof window === "undefined") return;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) return;
+    const response = await fetch("/api/indexnow", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ paths: [`/product/${encodeURIComponent(productSlug)}`, "/shop", category === "accessories" ? "/accessories" : "/iphones"] }),
+      keepalive: true,
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok && process.env.NODE_ENV !== "production") console.warn("IndexNow notification request failed", response.status);
+  } catch {
+    // Search notification is best effort and must not reverse a saved catalog change.
+  }
+}
+
 export interface SupabaseAdminUser {
   user_id: string;
   email: string;
@@ -754,6 +772,8 @@ export async function uploadImageToSupabase(
           color: color || null,
           is_primary: shouldBePrimary,
         };
+    const { data: owner } = await supabase.from("products").select("slug,category").eq("id", targetProductId).maybeSingle();
+    await notifyPublicProductChange(owner?.slug, owner?.category);
     return {
       success: true,
       imageRecord: finalRecord,
@@ -774,6 +794,7 @@ export async function deleteImageFromSupabase(
   if (!isSupabaseConfigured()) return { success: false, error: "Supabase is not configured in .env.local" };
 
   try {
+    const { data: image } = await supabase.from("product_images").select("product_id").eq("id", imageId).maybeSingle();
     // Delete from DB table
     const { error: dbErr } = await supabase.from("product_images").delete().eq("id", imageId);
     if (dbErr) {
@@ -789,6 +810,10 @@ export async function deleteImageFromSupabase(
         const storagePath = decodeURIComponent(parts[1]);
         await supabase.storage.from(STORAGE_BUCKET).remove([storagePath]);
       }
+    }
+    if (image?.product_id) {
+      const { data: owner } = await supabase.from("products").select("slug,category").eq("id", image.product_id).maybeSingle();
+      await notifyPublicProductChange(owner?.slug, owner?.category);
     }
     return { success: true };
   } catch (e: any) {
@@ -824,6 +849,8 @@ export async function setPrimaryImageInSupabase(
       return { success: false, error: error.message };
     }
 
+    const { data: owner } = await supabase.from("products").select("slug,category").eq("id", targetProductId).maybeSingle();
+    await notifyPublicProductChange(owner?.slug, owner?.category);
     return { success: true };
   } catch (e: any) {
     console.error("setPrimaryImageInSupabase error:", e);
@@ -909,6 +936,10 @@ export async function updateVariantInSupabase(
         });
       }
 
+      const { data: previousVariant } = await supabase.from("product_variants").select("*").eq("id", variant.id).eq("product_id", targetProductId).maybeSingle() as { data: Record<string, any> | null };
+      const changed = !previousVariant || Object.entries(payload).some(([key, value]) => key !== "updated_at" && previousVariant[key] !== value);
+      if (previousVariant && !changed) return { success: true, data: previousVariant };
+
       const { data, error } = await supabase
         .from("product_variants")
         .update(payload)
@@ -923,6 +954,8 @@ export async function updateVariantInSupabase(
         return { success: false, error: error.message };
       }
 
+      const { data: publicProduct } = await supabase.from("products").select("slug,category").eq("id", targetProductId).maybeSingle();
+      await notifyPublicProductChange(publicProduct?.slug, publicProduct?.category);
       return { success: true, data: data?.[0] };
     } else {
       const insertPayload: any = {
@@ -957,6 +990,8 @@ export async function updateVariantInSupabase(
         return { success: false, error: error.message };
       }
 
+      const { data: owner } = await supabase.from("products").select("slug,category").eq("id", targetProductId).maybeSingle();
+      await notifyPublicProductChange(owner?.slug, owner?.category);
       return { success: true, data };
     }
   } catch (e: any) {
@@ -976,10 +1011,15 @@ export async function deleteVariantFromSupabase(
   }
 
   try {
+    const { data: variant } = await supabase.from("product_variants").select("product_id").eq("id", variantId).maybeSingle();
     const { error } = await supabase.from("product_variants").delete().eq("id", variantId);
     if (error) {
       console.error("Error deleting variant from Supabase:", error);
       return { success: false, error: error.message };
+    }
+    if (variant?.product_id) {
+      const { data: owner } = await supabase.from("products").select("slug,category").eq("id", variant.product_id).maybeSingle();
+      await notifyPublicProductChange(owner?.slug, owner?.category);
     }
     return { success: true };
   } catch (e: any) {
@@ -1019,6 +1059,10 @@ export async function updateProductInSupabase(
       updated_at: new Date().toISOString(),
     };
 
+    const { data: previousProduct } = await supabase.from("products").select("*").eq("id", targetId).maybeSingle() as { data: Record<string, any> | null };
+    const changed = !previousProduct || Object.entries(payload).some(([key, value]) => key !== "updated_at" && JSON.stringify(previousProduct[key]) !== JSON.stringify(value));
+    if (previousProduct && !changed) return { success: true, data: previousProduct };
+
     if (process.env.NODE_ENV !== "production") {
       console.log("[updateProductInSupabase] Updating product in Supabase:", {
         targetId,
@@ -1046,6 +1090,7 @@ export async function updateProductInSupabase(
       };
     }
 
+    await notifyPublicProductChange(updatedRows[0]?.slug || product.slug, product.category);
     return { success: true, data: updatedRows[0] };
   } catch (e: any) {
     console.error("[updateProductInSupabase] Exception:", e);
@@ -1101,6 +1146,7 @@ export async function addProductToSupabase(product: Product): Promise<{ success:
       }
     }
 
+    await notifyPublicProductChange(product.slug, product.category);
     return { success: true, data: newProd };
   } catch (e: any) {
     console.error("addProductToSupabase exception:", e);
@@ -1124,6 +1170,7 @@ export async function deleteProductFromSupabase(
       return { success: false, error: `Could not resolve product UUID for "${productId}".` };
     }
 
+    const { data: previousProduct } = await supabase.from("products").select("slug,category").eq("id", targetProductId).maybeSingle();
     await supabase.from("product_variants").delete().eq("product_id", targetProductId);
     await supabase.from("product_images").delete().eq("product_id", targetProductId);
     const { error } = await supabase.from("products").delete().eq("id", targetProductId);
@@ -1131,6 +1178,7 @@ export async function deleteProductFromSupabase(
     if (error) {
       return { success: false, error: error.message };
     }
+    await notifyPublicProductChange(previousProduct?.slug, previousProduct?.category);
     return { success: true };
   } catch (e: any) {
     console.error("deleteProductFromSupabase exception:", e);
@@ -1360,15 +1408,20 @@ export async function updateProductStockInSupabase(
       return { success: false, error: `Could not resolve UUID for "${productId}".` };
     }
 
+    const { data: previous } = await supabase.from("products").select("slug,category,stock,stock_status,in_stock").eq("id", targetProductId).maybeSingle();
+    const desiredStatus = inStock ? "In Stock" : "Out of Stock";
+    if (previous && previous.stock === desiredStatus && previous.stock_status === desiredStatus && previous.in_stock === inStock) return { success: true };
+
     // Availability is a manual sales override; never rewrite inventory quantities.
     const { data, error } = await supabase.from("products").update({
-      stock: inStock ? "In Stock" : "Out of Stock",
-      stock_status: inStock ? "In Stock" : "Out of Stock",
+      stock: desiredStatus,
+      stock_status: desiredStatus,
       in_stock: inStock,
       updated_at: new Date().toISOString(),
-    }).eq("id", targetProductId).select("id").single();
+    }).eq("id", targetProductId).select("id,slug,category").single();
     if (error || !data) return { success: false, error: error?.message || "No product was updated." };
 
+    await notifyPublicProductChange(data.slug, data.category);
     return { success: true };
   } catch (e: any) {
     console.error("updateProductStockInSupabase exception:", e);
@@ -1427,6 +1480,8 @@ export async function updateVariantStockInSupabase(
       return { success: false, error: error.message };
     }
 
+    const { data: parent } = await supabase.from("products").select("slug,category").eq("id", updatedVariant.product_id).maybeSingle();
+    await notifyPublicProductChange(parent?.slug, parent?.category);
     return { success: true };
   } catch (e: any) {
     console.error("updateVariantStockInSupabase exception:", e);
