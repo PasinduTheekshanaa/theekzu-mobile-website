@@ -4,7 +4,7 @@
 
 :root {
   color-scheme: light;
-  --ui-background: 255 255 255;
+  --ui-background: 242 242 242;
   --ui-surface: 255 255 255;
   --ui-elevated: 255 255 255;
   --ui-foreground: 0 0 0;
@@ -212,6 +212,10 @@ select {
 .product-card,
 .product-card:hover {
   border-color: transparent;
+}
+.product-card {
+  /* Keep product photos and their card surfaces on the same clean white tone. */
+  --ui-background: 255 255 255;
 }
 @media (hover: none), (pointer: coarse) {
   .glass-card:hover { transform: none; }
