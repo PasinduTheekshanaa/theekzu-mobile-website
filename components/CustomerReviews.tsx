@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { MAX_REVIEW_PHOTOS, compressReviewPhoto } from "@/lib/reviewPhotos";
 import { ReviewPhotoGallery } from "@/components/ReviewPhotoGallery";
+import { ReviewScroller } from "@/components/ReviewScroller";
 import { ScrollReveal } from "@/components/ScrollReveal";
 
 import { supabase, isSupabaseConfigured } from "@/lib/supabaseClient";
@@ -493,10 +494,10 @@ export const CustomerReviews: React.FC = () => {
         </div>
       )}
 
-      <div className="max-w-5xl mx-auto space-y-5 sm:space-y-7" aria-busy={isLoading}>
-        {allReviews.map((review) => (
-          <ScrollReveal key={review.id} direction="up">
-            <article className="review-feed-card overflow-hidden rounded-3xl border border-neutral-200 bg-canvas shadow-sm">
+      <div className="w-full space-y-5 sm:space-y-7" aria-busy={isLoading}>
+        {allReviews.length > 0 && <ReviewScroller itemCount={allReviews.length} paused={showForm}>
+        {allReviews.map(review => (
+            <article key={review.id} className="review-feed-card overflow-hidden rounded-3xl border border-neutral-200 bg-canvas shadow-sm">
               <div className={review.imageUrls?.length ? "grid md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]" : ""}>
                 {!!review.imageUrls?.length && <ReviewPhotoGallery photos={review.imageUrls} customerName={review.name} />}
                 <div className="flex min-w-0 flex-col p-6 sm:p-8">
@@ -523,8 +524,8 @@ export const CustomerReviews: React.FC = () => {
                 </div>
               </div>
             </article>
-          </ScrollReveal>
         ))}
+        </ReviewScroller>}
         {allReviews.length === 0 && (
           <div role="status" className="rounded-3xl border border-neutral-200 p-8 text-center text-neutral-600">
             {isLoading ? "Loading reviews…" : loadError ? "Reviews are temporarily unavailable." : "No published reviews yet. Be the first to share your experience."}

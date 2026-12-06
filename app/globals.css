@@ -900,6 +900,20 @@ main a.showcase-action[data-ui="primary"] > svg { width: 16px; height: 16px; }
 
 .review-photo-track::-webkit-scrollbar { display: none; }
 
+/* Reviews move inside their own viewport; the page and photo galleries stay usable. */
+.review-auto-scroll {
+  height: clamp(480px, 82vh, 900px);
+  height: clamp(480px, 82svh, 900px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overflow-anchor: none;
+  scroll-behavior: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #bcbcbc transparent;
+  scrollbar-gutter: stable;
+}
+.review-auto-scroll:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+
 /* Four desktop cards, with more models revealed by horizontal scrolling. */
 .featured-product-track { display: grid; grid-auto-flow: column; grid-auto-columns: 85%; gap: 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: none; scrollbar-width: none; padding-block: 12px 24px; }
 .featured-product-track::-webkit-scrollbar { display: none; }
